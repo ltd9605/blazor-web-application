@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace _3123410084_LeTienDuc_BLAZOR.Models
+namespace BlazorWebApplication.Models
 {
     public class Product
     {

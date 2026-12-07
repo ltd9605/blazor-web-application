@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations;
 
-namespace _3123410084_LeTienDuc_BLAZOR.Models
+namespace BlazorWebApplication.Models
 {
     public class ApplicationUser : IdentityUser
     {

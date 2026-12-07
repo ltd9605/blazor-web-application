@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using _3123410084_LeTienDuc_BLAZOR.Models;
+using BlazorWebApplication.Models;
 
-namespace _3123410084_LeTienDuc_BLAZOR.Data
+namespace BlazorWebApplication.Data
 {
     public static class DbInitializer
     {

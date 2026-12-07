@@ -1,7 +1,7 @@
-﻿using _3123410084_LeTienDuc_BLAZOR.Models;
+using BlazorWebApplication.Models;
 using Microsoft.JSInterop;
 using System.Text.Json;
-namespace _3123410084_LeTienDuc_BLAZOR.Services;
+namespace BlazorWebApplication.Services;
 public class CartService(IJSRuntime js)
 {
     public List<CartItem> Items { get; private set; } = [];

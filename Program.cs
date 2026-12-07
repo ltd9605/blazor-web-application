@@ -3,10 +3,10 @@ using Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.ConfigurationM
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using _3123410084_LeTienDuc_BLAZOR.Components;
-using _3123410084_LeTienDuc_BLAZOR.Data;
-using _3123410084_LeTienDuc_BLAZOR.Models;
-using _3123410084_LeTienDuc_BLAZOR.Services;
+using BlazorWebApplication.Components;
+using BlazorWebApplication.Data;
+using BlazorWebApplication.Models;
+using BlazorWebApplication.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 if (builder.Environment.IsDevelopment())

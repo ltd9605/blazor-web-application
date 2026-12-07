@@ -2,9 +2,9 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
-using _3123410084_LeTienDuc_BLAZOR.Data;
-using _3123410084_LeTienDuc_BLAZOR.Models;
-namespace _3123410084_LeTienDuc_BLAZOR.Services;
+using BlazorWebApplication.Data;
+using BlazorWebApplication.Models;
+namespace BlazorWebApplication.Services;
 public class ShopService(IDbContextFactory<ApplicationDbContext> factory, AuthenticationStateProvider authentication)
 {
     public static string FallbackImage(string category) => category switch

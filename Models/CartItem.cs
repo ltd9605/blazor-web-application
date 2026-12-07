@@ -1,4 +1,4 @@
-﻿namespace _3123410084_LeTienDuc_BLAZOR.Models
+namespace BlazorWebApplication.Models
 {
     public class CartItem
     {
