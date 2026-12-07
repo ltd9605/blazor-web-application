@@ -1,0 +1,6 @@
+﻿@page "/order-confirmation/{Id:int}"
+@inject IDbContextFactory<ApplicationDbContext> Factory
+<PageTitle>Đặt hàng thành công · Ductech</PageTitle>
+@if (exists) { <div class="empty confirmation"><div class="success-icon">✓</div><span class="eyebrow">THANK YOU FOR CREATING WITH US</span><h1>Đặt hàng thành công!</h1><p>Đơn hàng <strong>#HD@(Id.ToString("D5"))</strong> đã được tiếp nhận.</p><p>Cửa hàng sẽ liên hệ xác nhận thông tin giao hàng.</p><a class="button" href="/">Tiếp tục khám phá ↗</a><a href="/orders">Xem đơn hàng của tôi</a></div> }
+else { <div class="empty"><h1>Không tìm thấy đơn hàng</h1><a href="/">Về cửa hàng</a></div> }
+@code { [Parameter] public int Id { get; set; } bool exists; protected override async Task OnParametersSetAsync() { await using var db = await Factory.CreateDbContextAsync(); exists = await db.Orders.AnyAsync(o => o.Id == Id); } }

@@ -1,0 +1,19 @@
+<div class="catalog-tools">
+    <input aria-label="Tìm sản phẩm"
+           placeholder="Tìm linh kiện, cảm biến, module..."
+           @bind:get="Search" @bind:set="SearchChanged.InvokeAsync" @bind:event="oninput" />
+    <select aria-label="Sắp xếp" @bind:get="Sort" @bind:set="SortChanged.InvokeAsync">
+        <option value="new">Mới nhất</option>
+        <option value="asc">Giá tăng dần</option>
+        <option value="desc">Giá giảm dần</option>
+        <option value="name">Tên A–Z</option>
+    </select>
+</div>
+
+@code {
+    [Parameter] public string Search { get; set; } = "";
+    [Parameter] public EventCallback<string> SearchChanged { get; set; }
+
+    [Parameter] public string Sort { get; set; } = "new";
+    [Parameter] public EventCallback<string> SortChanged { get; set; }
+}

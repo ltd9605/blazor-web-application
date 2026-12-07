@@ -1,0 +1,18 @@
+﻿@page "/cart"
+@rendermode InteractiveServer
+@inject CartService Basket
+<PageTitle>Giỏ hàng · Ductech</PageTitle>
+<div class="page-heading"><span class="eyebrow">YOUR NEXT PROJECT</span><h1>Giỏ hàng của bạn</h1><p>@Basket.Count linh kiện đang chờ trở thành ý tưởng lớn.</p></div>
+@if (!ready) { <p>Đang tải giỏ hàng...</p> }
+else if (Basket.Items.Count == 0) { <div class="empty"><div class="empty-icon">⌘</div><h2>Giỏ hàng còn trống</h2><p>Tìm linh kiện đầu tiên cho dự án của bạn.</p><a class="button" href="/">Khám phá sản phẩm ↗</a></div> }
+else {
+<div class="checkout-grid"><section class="panel">@foreach (var item in Basket.Items.ToList()) { <div class="cart-row"><img src="@item.ImageUrl" alt="@item.ProductName" onerror="@($"this.onerror=null;this.src='{FallbackImage(item.Category)}'")" /><div><a href="/product/@item.ProductId"><strong>@item.ProductName</strong></a><p>@Money(item.Price)</p><button class="text-button" @onclick="() => Remove(item)">Xóa</button></div><input aria-label="Số lượng" type="number" min="1" max="100000" @bind="item.Quantity" @bind:after="Save" /><strong>@Money(item.Total)</strong></div> }<button class="text-button" @onclick="Basket.ClearAsync">Xóa toàn bộ giỏ hàng</button></section><aside class="panel summary"><h2>Tóm tắt đơn hàng</h2><p>Tạm tính <strong>@Money(Basket.Total)</strong></p><p>Phí giao hàng <strong>Miễn phí</strong></p><hr /><p>Tổng cộng <strong class="price">@Money(Basket.Total)</strong></p><a class="button block" href="/checkout">Tiến hành đặt hàng →</a><a href="/">← Tiếp tục mua sắm</a></aside></div>
+}
+@code {
+    bool ready;
+    protected override async Task OnAfterRenderAsync(bool first) { if (first) { await Basket.LoadAsync(); ready = true; StateHasChanged(); } }
+    async Task Remove(CartItem item) { Basket.Items.Remove(item); await Basket.SaveAsync(); }
+    async Task Save() { foreach (var i in Basket.Items) i.Quantity = Math.Clamp(i.Quantity, 1, 100000); await Basket.SaveAsync(); }
+}
+
+

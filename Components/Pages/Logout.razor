@@ -1,0 +1,12 @@
+﻿@page "/account/logout"
+@inject SignInManager<ApplicationUser> SignIn
+@inject NavigationManager Navigation
+<section class="panel register-form"><h1>Đăng xuất</h1><p>Kết thúc phiên đăng nhập trên thiết bị này?</p><EditForm Model="Input" OnSubmit="HandleLogout" FormName="logout"><button class="button" type="submit">Đăng xuất</button> <a href="/">Quay lại cửa hàng</a></EditForm></section>
+@code {
+    [SupplyParameterFromForm] public LogoutInput Input { get; set; } = default!;
+    protected override void OnInitialized() => Input ??= new();
+    public class LogoutInput { }
+    async Task HandleLogout(EditContext _) { await SignIn.SignOutAsync(); Navigation.NavigateTo("/", forceLoad: true); }
+}
+
+

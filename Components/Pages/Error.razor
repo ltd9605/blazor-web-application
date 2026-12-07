@@ -1,0 +1,9 @@
+﻿@page "/Error"
+@using System.Diagnostics
+<PageTitle>Có lỗi xảy ra · Ductech</PageTitle>
+<div class="empty"><h1>Chưa thể xử lý yêu cầu</h1><p>Vui lòng thử lại sau hoặc quay về cửa hàng.</p><a class="button" href="/">Về cửa hàng</a>@if (RequestId != null) { <p>Mã hỗ trợ: @RequestId</p> }</div>
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    private string? RequestId;
+    protected override void OnInitialized() => RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

@@ -1,0 +1,20 @@
+﻿@page "/product/{Id:int}"
+@rendermode InteractiveServer
+@inject IDbContextFactory<ApplicationDbContext> Factory
+@inject CartService Cart
+<PageTitle>@(product?.Name ?? "Chi tiết sản phẩm") · Ductech</PageTitle>
+<div class="breadcrumb"><a href="/">Cửa hàng</a> / Chi tiết sản phẩm</div>
+@if (product == null) { <div class="empty"><h1>Không tìm thấy sản phẩm</h1><a href="/">Tiếp tục khám phá</a></div> }
+else {
+<section class="detail"><div class="detail-image"><img src="@product.ImageUrl" alt="@product.Name" onerror="@($"this.onerror=null;this.src='{FallbackImage(product.Category)}'")" /></div><div><span class="eyebrow">@product.Category</span><h1>@product.Name</h1><p class="stock">@(product.Stock > 0 ? $"● Có sẵn {product.Stock} sản phẩm" : "Hết hàng")</p><h2 class="price">@Money(product.Price)</h2><p class="description">@product.Description</p><div class="inline"><input type="number" aria-label="Số lượng" min="1" max="@product.Stock" @bind="quantity" /><button class="button" disabled="@(product.Stock == 0)" @onclick="() => Cart.AddAsync(product, quantity)">Thêm vào giỏ hàng +</button></div><p role="status">@Cart.Message</p><a href="/cart">Xem giỏ hàng →</a><hr /><p>✓ Kiểm tra kỹ trước khi giao · Đóng gói bảo vệ linh kiện</p></div></section>
+<h2>Có thể bạn cũng cần</h2><div class="product-grid">@foreach (var p in related) { <article class="product-card"><a class="product-image" href="/product/@p.Id"><img src="@p.ImageUrl" alt="@p.Name" onerror="@($"this.onerror=null;this.src='{FallbackImage(p.Category)}'")" /></a><div class="product-info"><h3><a href="/product/@p.Id">@p.Name</a></h3><strong>@Money(p.Price)</strong></div></article> }</div>
+}
+@code {
+    [Parameter] public int Id { get; set; }
+    Product? product;
+    List<Product> related = [];
+    int quantity = 1;
+    protected override async Task OnParametersSetAsync() { await using var db = await Factory.CreateDbContextAsync(); product = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == Id); if (product != null) related = await db.Products.AsNoTracking().Where(p => p.Category == product.Category && p.Id != Id).Take(4).ToListAsync(); quantity = 1; }
+    protected override async Task OnAfterRenderAsync(bool first) { if (first) await Cart.LoadAsync(); }
+}
+

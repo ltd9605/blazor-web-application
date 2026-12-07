@@ -1,0 +1,116 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@inject IDbContextFactory<ApplicationDbContext> Factory
+@inject CartService Cart
+<PageTitle>Ductech · Linh kiện cho mọi ý tưởng</PageTitle>
+<section class="hero">
+    <div class="hero-copy">
+        <div class="eyebrow">MAKE SOMETHING GREAT</div>
+        <h1>Linh kiện nhỏ.<br />Khả năng <em>vô hạn.</em></h1>
+        <p>Từ ý tưởng đầu tiên đến dự án tiếp theo. Khám phá linh kiện điện tử, vi điều khiển và cảm biến dành cho bạn.
+        </p><a class="button" href="#catalog">Khám phá sản phẩm ↗</a>
+        <div class="hero-note"><span>✓ Chọn lọc chất lượng</span><span>✓ Sẵn sàng sáng tạo</span></div>
+    </div>
+    <div class="hero-art">
+        <div class="orbit"></div><span class="floating-label">BUILD. CONNECT. CREATE.</span>
+        <div class="chip"><span>DUC TECH</span><strong>ESP32</strong><small>Wi-Fi + Bluetooth<br />Dual-core · 240
+            MHz</small><i>◈</i></div><span class="art-caption">01 / THE MAKER COLLECTION</span>
+        </div>
+    </section>
+    <div class="benefits">
+        <div><b>◈</b><span><strong>Linh kiện chọn lọc</strong><small>Đồng hành cùng mọi dự án</small></span></div>
+        <div><b>↗</b><span><strong>Đóng gói cẩn thận</strong><small>Giao hàng trên toàn quốc</small></span></div>
+        <div><b>⌘</b><span><strong>Dành cho người sáng tạo</strong><small>Từ học tập đến ứng dụng</small></span></div>
+    </div>
+    <section id="catalog">
+        <div class="section-heading">
+            <div>
+                <div class="eyebrow">THE COMPONENT COLLECTION</div>
+                <h2>Góc sáng tạo của bạn</h2>
+            </div><span>@filtered.Count sản phẩm</span>
+        </div>
+        
+    <SearchPane @bind-Search="search" @bind-sort="sort"></SearchPane>
+    @if (!string.IsNullOrEmpty(Cart.Message))
+    {
+        <p class="notice" role="status">@Cart.Message <a href="/cart">Xem giỏ
+            hàng →</a></p>
+        }
+        @if (loading)
+        {
+            <p>Đang tải bộ sưu tập...</p>
+        }
+        else if (filtered.Count == 0)
+        {
+
+            <div class="empty">
+                <h3>Chưa tìm thấy sản phẩm</h3>
+                <p>Thử từ khóa hoặc danh mục khác nhé.</p>
+            </div>
+        }
+        else
+        {
+
+            <div class="product-grid">@foreach (var p in filtered.Skip((page - 1) * 8).Take(8)) {
+                <article
+                    class="product-card"><a class="product-image" href="/product/@p.Id"><span class="tag">@p.Category</span><img
+                    src="@p.ImageUrl" alt="@p.Name" loading="lazy"
+                    onerror="@($"this.onerror=null;this.src='{FallbackImage(p.Category)}'")" /></a>
+                    <div class="product-info"><small class="stock">@(p.Stock > 0 ? $"● Còn hàng · {p.Stock}" : "Hết hàng")</small>
+                        <h3><a href="/product/@p.Id">@p.Name</a></h3>
+                        <div class="product-bottom"><strong>@Money(p.Price)</strong><button class="add-button"
+                                                                                                aria-label="Thêm vào giỏ" disabled="@(p.Stock == 0)"
+                                                                                                @onclick="() => Cart.AddAsync(p)">+</button></div>
+                        </div>
+                    </article>
+                }
+            </div>
+            <div class="pagination"><button disabled="@(page <= 1)" @onclick="() => page--">← Trước</button><span>Trang @(page)
+                / @Math.Max(1, (int)Math.Ceiling(filtered.Count / 8d))</span><button
+                disabled="@(page * 8 >= filtered.Count)" @onclick="() => page++">Sau →</button></div>
+            }
+        </section>
+        <section class="bottom-banner">
+            <div><span class="eyebrow">FROM IDEA TO REALITY</span>
+                <h2>Dự án tiếp theo bắt đầu từ đây.</h2>
+                <p>Chọn linh kiện phù hợp và biến ý tưởng của bạn thành hiện thực.</p>
+            </div><span class="banner-symbol">⌘</span>
+        </section>
+@code {
+    List<Product> products = [];
+    List<string> categories = [];
+    string searchValue = "", categoryValue = "", sortValue = "new";
+    int page = 1;
+    bool loading = true;
+    string search { get => searchValue; set { searchValue = value; page = 1; } }
+    string category { get => categoryValue; set { categoryValue = value; page = 1; } }
+    string sort { get => sortValue; set { sortValue = value; page = 1; } }
+    List<Product> filtered
+    {
+        get
+        {
+            var q = products.Where(p => (category == "" || p.Category == category) && (string.IsNullOrWhiteSpace(search) || (p.Name
++ " " + p.Description).Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
+            return (sort switch
+            {
+                "asc" => q.OrderBy(p => p.Price),
+                "desc" => q.OrderByDescending(p => p.Price),
+                "name" =>
+q.OrderBy(p => p.Name),
+                _ => q.OrderByDescending(p => p.Id)
+            }).ToList();
+        }
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync(); products
+= await db.Products.AsNoTracking().ToListAsync(); categories = products.Select(p =>
+p.Category).Distinct().Order().ToList(); loading = false;
+    }
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (first) { await Cart.LoadAsync(); StateHasChanged(); }
+    }
+}
+
+

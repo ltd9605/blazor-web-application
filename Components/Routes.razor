@@ -1,0 +1,9 @@
+﻿<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <NotAuthorized><div class="empty"><h1>Vui lòng đăng nhập</h1><p>Bạn cần tài khoản có quyền phù hợp để truy cập trang này.</p><a class="button" href="/account/login">Đăng nhập</a></div></NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound><LayoutView Layout="typeof(Layout.MainLayout)"><div class="empty"><h1>Không tìm thấy trang</h1><a href="/">Về cửa hàng</a></div></LayoutView></NotFound>
+</Router>

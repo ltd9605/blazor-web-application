@@ -1,0 +1,12 @@
+﻿@page "/admin"
+@attribute [Authorize(Roles = "Admin")]
+@inject IDbContextFactory<ApplicationDbContext> Factory
+<PageTitle>Tổng quan quản trị · Ductech</PageTitle>
+<div class="page-heading"><span class="eyebrow">DUCTECH MANAGEMENT</span><h1>Tổng quan cửa hàng</h1><p>Thông tin kinh doanh và hoạt động mới nhất.</p></div>
+<AdminNav />
+<div class="stats"><div class="panel"><small>Sản phẩm</small><strong>@products.Count</strong></div><div class="panel"><small>Đơn hàng</small><strong>@orders.Count</strong></div><div class="panel"><small>Khách hàng</small><strong>@users</strong></div><div class="panel"><small>Giá trị đơn chưa hủy</small><strong>@Money(orders.Where(o => o.Status != "Đã hủy").Sum(o => o.TotalAmount))</strong></div></div>
+<div class="checkout-grid"><section class="panel"><h2>Đơn hàng gần đây</h2>@foreach (var o in orders.Take(5)) { <p class="line-item"><a href="/admin/orders">#HD@(o.Id.ToString("D5")) · @o.CustomerName</a><strong>@Money(o.TotalAmount)</strong><span class="tag-static">@o.Status</span></p> }@if (orders.Count == 0) { <p>Chưa có đơn hàng.</p> }</section><section class="panel"><h2>Tồn kho</h2><p>@products.Select(p => p.Category).Distinct().Count() danh mục · @products.Sum(p => p.Stock) linh kiện</p><h3>@Money(products.Sum(p => p.Stock * p.Price))</h3><p>Giá trị hàng trong kho</p><a href="/admin/products">Quản lý sản phẩm →</a></section></div>
+@code {
+    List<Product> products = []; List<Order> orders = []; int users;
+    protected override async Task OnInitializedAsync() { await using var db = await Factory.CreateDbContextAsync(); products = await db.Products.AsNoTracking().ToListAsync(); orders = await db.Orders.AsNoTracking().OrderByDescending(o => o.Id).ToListAsync(); users = await db.Users.CountAsync(); }
+}

@@ -1,0 +1,12 @@
+﻿@page "/orders"
+@attribute [Authorize]
+@inject IDbContextFactory<ApplicationDbContext> Factory
+@inject AuthenticationStateProvider Auth
+<PageTitle>Đơn hàng của tôi · Ductech</PageTitle>
+<div class="page-heading"><span class="eyebrow">YOUR PROJECT JOURNEY</span><h1>Đơn hàng của tôi</h1></div>
+@if (orders.Count == 0) { <div class="empty"><h2>Bạn chưa có đơn hàng</h2><a href="/">Khám phá cửa hàng →</a></div> }
+@foreach (var o in orders) { <section class="panel order-card"><div class="section-heading"><h2>#HD@(o.Id.ToString("D5"))</h2><span class="tag-static">@o.Status</span></div><p>@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @(o.PaymentMethod == "COD" ? "Thanh toán khi nhận hàng" : "Chuyển khoản")</p>@foreach (var i in o.OrderItems) { <p class="line-item"><span>@i.ProductName × @i.Quantity</span><strong>@Money(i.TotalPrice)</strong></p> }<hr /><p>@o.CustomerName · @o.PhoneNumber · @o.ShippingAddress</p><h3>Tổng cộng: @Money(o.TotalAmount)</h3></section> }
+@code {
+    List<Order> orders = [];
+    protected override async Task OnInitializedAsync() { var user = (await Auth.GetAuthenticationStateAsync()).User; var id = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value; await using var db = await Factory.CreateDbContextAsync(); orders = await db.Orders.AsNoTracking().Include(o => o.OrderItems).Where(o => o.UserId == id).OrderByDescending(o => o.Id).ToListAsync(); }
+}

@@ -1,0 +1,10 @@
+﻿@page "/admin/users"
+@attribute [Authorize(Roles = "Admin")]
+@inject UserManager<ApplicationUser> Users
+<PageTitle>Tài khoản · Ductech</PageTitle>
+<div class="page-heading"><span class="eyebrow">CUSTOMER DIRECTORY</span><h1>Quản lý tài khoản</h1></div><AdminNav />
+<div class="panel table-wrap"><table><thead><tr><th>Họ và tên</th><th>Email</th><th>Địa chỉ</th><th>Ngày tạo</th><th>Vai trò</th></tr></thead><tbody>@foreach (var u in users) { <tr><td>@u.FullName</td><td>@u.Email</td><td>@u.Address</td><td>@u.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td><td><span class="tag-static">@string.Join(", ", roles[u.Id])</span></td></tr> }</tbody></table></div>
+@code {
+    List<ApplicationUser> users = []; Dictionary<string, IList<string>> roles = [];
+    protected override async Task OnInitializedAsync() { users = await Users.Users.AsNoTracking().OrderByDescending(u => u.CreatedAt).ToListAsync(); foreach (var u in users) roles[u.Id] = await Users.GetRolesAsync(u); }
+}

@@ -1,0 +1,24 @@
+﻿@page "/admin/products"
+@attribute [Authorize(Roles = "Admin")]
+@rendermode InteractiveServer
+@inject IDbContextFactory<ApplicationDbContext> Factory
+@inject ShopService Shop
+<PageTitle>Quản lý sản phẩm · Ductech</PageTitle>
+<div class="page-heading"><span class="eyebrow">INVENTORY</span><h1>Quản lý sản phẩm</h1></div><AdminNav />
+<div class="catalog-tools"><input aria-label="Tìm sản phẩm" placeholder="Tìm tên hoặc danh mục..." @bind="search" @bind:event="oninput" /><a class="button" href="/admin/products/create">+ Thêm sản phẩm</a></div>
+@if (message != "") { <p class="notice" role="status">@message</p> }
+@if (pending != null) { <div class="panel confirm-delete"><h3>Xóa @pending.Name?</h3><p>Sản phẩm đã có trong đơn hàng sẽ được giữ lại để bảo toàn lịch sử.</p><button class="button danger" @onclick="Delete">Xác nhận xóa</button><button @onclick="() => pending = null">Hủy</button></div> }
+<div class="table-wrap panel"><table><thead><tr><th>Sản phẩm</th><th>Danh mục</th><th>Giá</th><th>Tồn kho</th><th>Thao tác</th></tr></thead><tbody>@foreach (var p in products.Where(p => (p.Name + p.Category).Contains(search, StringComparison.OrdinalIgnoreCase))) { <tr><td><a href="/product/@p.Id">@p.Name</a></td><td>@p.Category</td><td>@Money(p.Price)</td><td>@p.Stock</td><td class="actions"><a href="/admin/products/edit/@p.Id">Sửa</a><button class="text-button" @onclick="() => pending = p">Xóa</button></td></tr> }</tbody></table>@if (products.Count == 0) { <p>Chưa có sản phẩm.</p> }</div>
+@code {
+    List<Product> products = []; string search = "", message = ""; Product? pending;
+    protected override async Task OnInitializedAsync() => await Load();
+    async Task Load() { await using var db = await Factory.CreateDbContextAsync(); products = await db.Products.AsNoTracking().OrderByDescending(p => p.Id).ToListAsync(); }
+    async Task Delete() {
+        await Shop.RequireAdmin();
+        if (pending == null) return;
+        await using var db = await Factory.CreateDbContextAsync();
+        if (await db.OrderItems.AnyAsync(i => i.ProductId == pending.Id)) message = "Sản phẩm đã có trong đơn hàng. Bạn có thể sửa tồn kho thành 0 để ngừng bán.";
+        else { var p = await db.Products.FindAsync(pending.Id); if (p != null) { db.Products.Remove(p); try { await db.SaveChangesAsync(); message = "Đã xóa sản phẩm."; } catch (DbUpdateException) { message = "Không thể xóa sản phẩm đang được sử dụng."; } } }
+        pending = null; await Load();
+    }
+}

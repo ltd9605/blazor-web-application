@@ -1,0 +1,23 @@
+﻿@page "/account/register"
+@inject UserManager<ApplicationUser> Users
+@inject SignInManager<ApplicationUser> SignIn
+@inject NavigationManager Navigation
+<PageTitle>Đăng ký · Ductech</PageTitle>
+<section class="panel register-form"><span class="eyebrow">JOIN THE MAKERS</span><h1>Tạo tài khoản</h1><p>Đồng hành cùng bạn từ linh kiện đầu tiên.</p><EditForm Model="Input" OnValidSubmit="HandleRegister" FormName="register"><DataAnnotationsValidator /><ValidationSummary />@if (error != "") { <p class="error" role="alert">@error</p> }<label>Họ và tên<InputText @bind-Value="Input.FullName" /></label><label>Email<InputText type="email" @bind-Value="Input.Email" /></label><label>Địa chỉ<InputText @bind-Value="Input.Address" /></label><div class="form-grid"><label>Mật khẩu<InputText type="password" @bind-Value="Input.Password" /></label><label>Xác nhận mật khẩu<InputText type="password" @bind-Value="Input.ConfirmPassword" /></label></div><button class="button block" type="submit">Tạo tài khoản →</button></EditForm><p>Đã có tài khoản? <a href="/account/login">Đăng nhập</a></p></section>
+@code {
+    [SupplyParameterFromForm] public RegisterViewModel Input { get; set; } = default!;
+    protected override void OnInitialized() => Input ??= new();
+    string error = "";
+    async Task HandleRegister() {
+        var email = Input.Email.Trim();
+        var user = new ApplicationUser { UserName = email, Email = email, FullName = Input.FullName.Trim(), Address = Input.Address.Trim() };
+        var result = await Users.CreateAsync(user, Input.Password);
+        if (!result.Succeeded) { error = string.Join(" ", result.Errors.Select(e => e.Description)); return; }
+        var role = await Users.AddToRoleAsync(user, "Customer");
+        if (!role.Succeeded) { await Users.DeleteAsync(user); error = "Chưa thể tạo tài khoản. Vui lòng thử lại."; return; }
+        await SignIn.SignInAsync(user, false);
+        Navigation.NavigateTo("/", forceLoad: true);
+    }
+}
+
+

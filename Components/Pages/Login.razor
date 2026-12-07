@@ -1,0 +1,17 @@
+﻿@page "/account/login"
+@inject SignInManager<ApplicationUser> SignIn
+@inject NavigationManager Navigation
+<PageTitle>Đăng nhập · Ductech</PageTitle>
+<div class="auth-shell"><div class="auth-intro"><span class="eyebrow">WELCOME BACK, MAKER</span><h1>Ý tưởng mới.<br />Bắt đầu từ bạn.</h1><p>Đăng nhập để theo dõi đơn hàng và tiếp tục hành trình sáng tạo.</p><div class="auth-symbol">◈</div></div><section class="panel auth-form"><h2>Chào mừng trở lại</h2><p>Đăng nhập tài khoản Ductech của bạn.</p><EditForm Model="Input" OnValidSubmit="HandleLogin" FormName="login"><DataAnnotationsValidator /><ValidationSummary />@if (error != "") { <p class="error" role="alert">@error</p> }<label>Email<InputText type="email" @bind-Value="Input.Email" /></label><label>Mật khẩu<InputText type="password" @bind-Value="Input.Password" /></label><label class="checkbox"><InputCheckbox @bind-Value="Input.RememberMe" /> Ghi nhớ đăng nhập</label><button class="button block" type="submit">Đăng nhập →</button></EditForm><p>Chưa có tài khoản? <a href="/account/register">Đăng ký ngay</a></p></section></div>
+@code {
+    [SupplyParameterFromForm] public LoginViewModel Input { get; set; } = default!;
+    protected override void OnInitialized() => Input ??= new();
+    string error = "";
+    async Task HandleLogin() {
+        var result = await SignIn.PasswordSignInAsync(Input.Email.Trim(), Input.Password, Input.RememberMe, lockoutOnFailure: true);
+        if (result.Succeeded) Navigation.NavigateTo("/", forceLoad: true);
+        else error = result.IsLockedOut ? "Tài khoản tạm khóa. Vui lòng thử lại sau." : "Email hoặc mật khẩu không đúng.";
+    }
+}
+
+

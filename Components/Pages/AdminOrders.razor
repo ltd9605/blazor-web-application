@@ -1,0 +1,33 @@
+﻿@page "/admin/orders"
+@attribute [Authorize(Roles = "Admin")]
+@rendermode InteractiveServer
+@inject IDbContextFactory<ApplicationDbContext> Factory
+@inject ShopService Shop
+<PageTitle>Quản lý đơn hàng · Ductech</PageTitle>
+<div class="page-heading"><span class="eyebrow">ORDER MANAGEMENT</span><h1>Quản lý đơn hàng</h1></div><AdminNav />
+<div class="catalog-tools"><input placeholder="Tìm mã đơn, người nhận, email..." aria-label="Tìm đơn" @bind="search" @bind:event="oninput" /><select aria-label="Lọc trạng thái" @bind="filter"><option value="">Tất cả trạng thái</option>@foreach (var status in statuses) { <option>@status</option> }</select></div>
+@if (message != "") { <p class="notice" role="status">@message</p> }
+@foreach (var o in orders.Where(o => (filter == "" || o.Status == filter) && ($"HD{o.Id:D5} {o.CustomerName} {o.Email}").Contains(search, StringComparison.OrdinalIgnoreCase))) {
+<section class="panel order-card"><div class="section-heading"><h2>#HD@(o.Id.ToString("D5"))</h2><span class="tag-static">@o.Status</span></div><p>@o.CustomerName · @o.Email · @o.PhoneNumber</p><p>@o.ShippingAddress</p><p>@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @o.PaymentMethod</p>@foreach (var i in o.OrderItems) { <p class="line-item"><span>@i.ProductName × @i.Quantity</span><strong>@Money(i.TotalPrice)</strong></p> }@if (!string.IsNullOrWhiteSpace(o.Note)) { <p>Ghi chú: @o.Note</p> }<hr /><div class="section-heading"><strong>@Money(o.TotalAmount)</strong><div class="inline"><select aria-label="Trạng thái đơn hàng" @bind="selected[o.Id]">@if (!statuses.Contains(o.Status)) { <option>@o.Status</option> }@foreach (var status in statuses) { <option>@status</option> }</select><button @onclick="() => Update(o.Id)">Cập nhật</button></div></div></section>
+}
+@if (orders.Count == 0) { <div class="empty">Chưa có đơn hàng.</div> }
+@code {
+    List<Order> orders = []; Dictionary<int, string> selected = []; string filter = "", search = "", message = "";
+    string[] statuses = ["Chờ xử lý (COD)", "Chờ chuyển khoản", "Đã xác nhận", "Đang giao", "Hoàn thành", "Đã hủy"];
+    protected override async Task OnInitializedAsync() => await Load();
+    async Task Load() { await using var db = await Factory.CreateDbContextAsync(); orders = await db.Orders.AsNoTracking().Include(o => o.OrderItems).OrderByDescending(o => o.Id).ToListAsync(); selected = orders.ToDictionary(o => o.Id, o => o.Status); }
+    async Task Update(int id) {
+        await Shop.RequireAdmin();
+        if (!statuses.Contains(selected[id])) return;
+        await using var db = await Factory.CreateDbContextAsync();
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var order = await db.Orders.Include(o => o.OrderItems).FirstOrDefaultAsync(o => o.Id == id);
+        if (order == null) return;
+        var next = selected[id];
+        if (order.Status == "Đã hủy" && next != "Đã hủy") { message = "Đơn đã hủy không thể mở lại. Vui lòng tạo đơn mới."; return; }
+        if (order.Status is "Hoàn thành" or "Đã giao" && next != order.Status) { message = "Đơn đã hoàn tất không thể đổi trạng thái."; return; }
+        if (next == "Đã hủy" && order.Status != "Đã hủy") foreach (var i in order.OrderItems) await db.Products.Where(p => p.Id == i.ProductId).ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, p => p.Stock + i.Quantity));
+        order.Status = next;
+        await db.SaveChangesAsync(); await tx.CommitAsync(); message = "Đã cập nhật trạng thái đơn hàng."; await Load();
+    }
+}

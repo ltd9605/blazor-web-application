@@ -1,0 +1,31 @@
+﻿@page "/admin/products/create"
+@page "/admin/products/edit/{Id:int}"
+@attribute [Authorize(Roles = "Admin")]
+@rendermode InteractiveServer
+@inject IDbContextFactory<ApplicationDbContext> Factory
+@inject ShopService Shop
+@inject NavigationManager Navigation
+<PageTitle>Biên tập sản phẩm · Ductech</PageTitle>
+<div class="page-heading"><h1>@(Id == null ? "Thêm sản phẩm" : "Chỉnh sửa sản phẩm")</h1></div><AdminNav />
+@if (missing) { <p class="error">Không tìm thấy sản phẩm.</p> }
+else {
+<section class="panel editor"><EditForm Model="product" OnValidSubmit="Save" FormName="product"><DataAnnotationsValidator /><ValidationSummary />@if (error != "") { <p class="error">@error</p> }<label>Tên sản phẩm<InputText @bind-Value="product.Name" /></label><label>Danh mục<InputText @bind-Value="product.Category" /></label><div class="form-grid"><label>Giá bán (VNĐ)<InputNumber @bind-Value="product.Price" /></label><label>Tồn kho<InputNumber @bind-Value="product.Stock" /></label></div><label>Đường dẫn hình ảnh (https:// hoặc /images/...)<InputText @bind-Value="product.ImageUrl" /></label><label>Mô tả<InputTextArea @bind-Value="product.Description" /></label><div class="inline"><button class="button" type="submit" disabled="@busy">Lưu sản phẩm</button><a href="/admin/products">Hủy</a></div></EditForm></section>
+}
+@code {
+    [Parameter] public int? Id { get; set; }
+    Product product = new(); bool missing, busy; string error = "";
+    protected override async Task OnParametersSetAsync() { if (Id.HasValue) { await using var db = await Factory.CreateDbContextAsync(); var found = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == Id); missing = found == null; product = found ?? new(); } }
+    async Task Save() {
+        if (busy) return;
+        busy = true;
+        try {
+            await Shop.RequireAdmin();
+            if (!(product.ImageUrl.StartsWith("/images/") || (Uri.TryCreate(product.ImageUrl, UriKind.Absolute, out var uri) && uri.Scheme == "https"))) { error = "Ảnh cần dùng HTTPS hoặc đường dẫn /images/."; return; }
+            await using var db = await Factory.CreateDbContextAsync();
+            if (Id.HasValue) { var existing = await db.Products.FindAsync(Id.Value); if (existing == null) { missing = true; return; } existing.Name = product.Name; existing.Category = product.Category; existing.Description = product.Description; existing.Price = product.Price; existing.Stock = product.Stock; existing.ImageUrl = product.ImageUrl; }
+            else { product.Id = 0; product.CreatedAt = DateTime.UtcNow; db.Products.Add(product); }
+            await db.SaveChangesAsync(); Navigation.NavigateTo("/admin/products");
+        } catch (DbUpdateException) { error = "Không thể lưu sản phẩm. Vui lòng thử lại."; }
+        finally { busy = false; }
+    }
+}

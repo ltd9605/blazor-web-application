@@ -1,0 +1,6 @@
+﻿@inherits LayoutComponentBase
+<div class="topbar">Linh kiện chất lượng · Khơi nguồn sáng tạo <span>Hỗ trợ: 0901 234 567</span></div>
+<header><a class="brand" href="/"><b>◈</b> duc<span>tech</span><small>COMPONENTS & MORE</small></a><nav><a href="/">Cửa hàng</a><a href="/#catalog">Sản phẩm</a><a href="/orders">Đơn hàng của tôi</a><AuthorizeView Roles="Admin"><a href="/admin">Quản trị</a></AuthorizeView></nav><div class="header-actions"><a href="/cart">Giỏ hàng ↗</a><AuthorizeView><Authorized><a href="/account/logout">Đăng xuất</a></Authorized><NotAuthorized><a href="/account/login">Đăng nhập</a></NotAuthorized></AuthorizeView></div></header>
+<main>@Body</main>
+<footer><a class="brand" href="/">◈ ductech</a><p>Linh kiện nhỏ. Ý tưởng lớn.</p><span>© @DateTime.Now.Year · Lê Tiến Đức · 3123410084 · Blazor</span></footer>
+<div id="blazor-error-ui">Kết nối gặp sự cố. <a href="">Tải lại trang</a></div>

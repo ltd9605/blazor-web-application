@@ -1,0 +1,29 @@
+﻿@page "/checkout"
+@rendermode InteractiveServer
+@inject CartService Cart
+@inject ShopService Shop
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider Auth
+@inject UserManager<ApplicationUser> Users
+<PageTitle>Đặt hàng · Ductech</PageTitle>
+<div class="page-heading"><span class="eyebrow">ONE STEP CLOSER</span><h1>Hoàn tất đơn hàng</h1><p>Điền thông tin để chúng tôi gửi linh kiện đến bạn.</p></div>
+@if (!ready) { <p>Đang tải...</p> }
+else if (Cart.Items.Count == 0 && !busy) { <div class="empty"><h2>Giỏ hàng trống</h2><a href="/">Quay lại cửa hàng</a></div> }
+else {
+<EditForm Model="order" OnValidSubmit="Submit" FormName="checkout"><DataAnnotationsValidator /><div class="checkout-grid"><section class="panel"><h2>Thông tin nhận hàng</h2><ValidationSummary />@if (error != "") { <p class="error" role="alert">@error</p> }<label>Họ và tên<InputText @bind-Value="order.CustomerName" /></label><div class="form-grid"><label>Email<InputText type="email" @bind-Value="order.Email" /></label><label>Số điện thoại<InputText @bind-Value="order.PhoneNumber" /></label></div><label>Địa chỉ giao hàng<InputText @bind-Value="order.ShippingAddress" /></label><label>Ghi chú<InputTextArea @bind-Value="order.Note" /></label><h2>Phương thức thanh toán</h2><InputSelect @bind-Value="order.PaymentMethod"><option value="COD">Thanh toán khi nhận hàng (COD)</option><option value="BankTransfer">Chuyển khoản ngân hàng</option></InputSelect>@if (order.PaymentMethod == "BankTransfer") { <p class="notice">Đơn hàng sẽ ở trạng thái chờ chuyển khoản. Cửa hàng sẽ liên hệ cung cấp thông tin thanh toán và xác nhận.</p> }</section><aside class="panel summary"><h2>Đơn hàng của bạn</h2>@foreach (var i in Cart.Items) { <p><span>@i.ProductName × @i.Quantity</span><strong>@Money(i.Total)</strong></p> }<hr /><p>Tổng cộng <strong class="price">@Money(Cart.Total)</strong></p><small>Giá và tồn kho được kiểm tra lại khi đặt hàng.</small><button class="button block" type="submit" disabled="@busy">@(busy ? "Đang xử lý..." : "Xác nhận đặt hàng →")</button></aside></div></EditForm>
+}
+@code {
+    Order order = new();
+    bool ready, busy;
+    string error = "";
+    protected override async Task OnInitializedAsync() { var user = await Users.GetUserAsync((await Auth.GetAuthenticationStateAsync()).User); if (user != null) { order.CustomerName = user.FullName; order.Email = user.Email ?? ""; order.PhoneNumber = user.PhoneNumber ?? ""; order.ShippingAddress = user.Address; } }
+    protected override async Task OnAfterRenderAsync(bool first) { if (first) { await Cart.LoadAsync(); ready = true; StateHasChanged(); } }
+    async Task Submit() {
+        if (busy) return;
+        busy = true; error = "";
+        try { var id = await Shop.PlaceOrder(order, Cart.Items); await Cart.ClearAsync(); Navigation.NavigateTo($"/order-confirmation/{id}"); }
+        catch (InvalidOperationException ex) { error = ex.Message; }
+        catch (Exception) { error = "Chưa thể đặt hàng. Vui lòng thử lại sau."; }
+        finally { busy = false; }
+    }
+}
